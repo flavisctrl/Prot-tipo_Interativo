@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ConstruTech Manager — Protótipo Interativo</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --orange: #F45A1E;
+    --orange-light: #FF7A45;
+    --dark: #0F1117;
+    --dark2: #181C27;
+    --dark3: #222736;
+    --dark4: #2C3347;
+    --text: #E8EAF0;
+    --muted: #8A90A0;
+    --green: #2ECC71;
+    --yellow: #F1C40F;
+    --red: #E74C3C;
+    --blue: #3498DB;
+    --border: rgba(255,255,255,0.08);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--dark); color:var(--text); font-family:'DM Sans',sans-serif; min-height:100vh; overflow-x:hidden; }
+
+  /* ── SHELL ── */
+  .shell { display:flex; height:100vh; }
+
+  /* SIDEBAR */
+  .sidebar {
+    width:220px; flex-shrink:0;
+    background:var(--dark2);
+    border-right:1px solid var(--border);
+    display:flex; flex-direction:column;
+    padding:0 0 20px;
+  }
+  .sidebar-logo {
+    padding:24px 20px 20px;
+    font-family:'Syne',sans-serif; font-size:18px; font-weight:800;
+    color:var(--orange); letter-spacing:-0.5px;
+    border-bottom:1px solid var(--border);
+  }
+  .sidebar-logo span { color:var(--text); font-weight:400; }
+  .sidebar-section { padding:20px 12px 8px; font-size:10px; text-transform:uppercase; letter-spacing:1.5px; color:var(--muted); }
+  .nav-item {
+    display:flex; align-items:center; gap:10px;
+    padding:10px 14px; margin:2px 8px;
+    border-radius:8px; cursor:pointer;
+    font-size:13.5px; color:var(--muted);
+    transition:all .2s;
+  }
+  .nav-item:hover { background:var(--dark3); color:var(--text); }
+  .nav-item.active { background:rgba(244,90,30,0.15); color:var(--orange); border-left:3px solid var(--orange); padding-left:11px; }
+  .nav-item .icon { font-size:16px; width:20px; text-align:center; }
+  .sidebar-user {
+    margin-top:auto; padding:14px 16px;
+    border-top:1px solid var(--border);
+    display:flex; align-items:center; gap:10px;
+  }
+  .user-avatar {
+    width:32px; height:32px; border-radius:50%;
+    background:var(--orange); display:flex; align-items:center; justify-content:center;
+    font-family:'Syne',sans-serif; font-size:12px; font-weight:700; color:#fff;
+  }
+  .user-info { font-size:12px; }
+  .user-info strong { display:block; color:var(--text); }
+  .user-info span { color:var(--muted); font-size:11px; }
+
+  /* MAIN */
+  .main { flex:1; overflow-y:auto; display:flex; flex-direction:column; }
+  .topbar {
+    padding:16px 28px; border-bottom:1px solid var(--border);
+    display:flex; align-items:center; justify-content:space-between;
+    background:var(--dark2); position:sticky; top:0; z-index:10;
+  }
+  .topbar-title { font-family:'Syne',sans-serif; font-size:20px; font-weight:700; }
+  .topbar-title span { color:var(--orange); }
+  .topbar-actions { display:flex; gap:10px; align-items:center; }
+  .btn {
+    padding:8px 18px; border-radius:8px; border:none; cursor:pointer;
+    font-family:'DM Sans',sans-serif; font-size:13px; font-weight:500;
+    transition:all .2s;
+  }
+  .btn-primary { background:var(--orange); color:#fff; }
+  .btn-primary:hover { background:var(--orange-light); }
+  .btn-ghost { background:transparent; color:var(--muted); border:1px solid var(--border); }
+  .btn-ghost:hover { border-color:var(--orange); color:var(--orange); }
+  .content { padding:28px; flex:1; }
+
+  /* SCREENS */
+  .screen { display:none; animation:fadeIn .25s ease; }
+  .screen.active { display:block; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+  /* KPI CARDS */
+  .kpi-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:28px; }
+  .kpi-card {
+    background:var(--dark2); border:1px solid var(--border); border-radius:12px;
+    padding:20px; position:relative; overflow:hidden;
+  }
+  .kpi-card::before {
+    content:''; position:absolute; top:0; left:0; right:0; height:3px;
+    background:var(--accent, var(--orange));
+  }
+  .kpi-label { font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin-bottom:10px; }
+  .kpi-value { font-family:'Syne',sans-serif; font-size:32px; font-weight:800; }
+  .kpi-delta { font-size:12px; color:var(--green); margin-top:4px; }
+
+  /* TABLE */
+  .card {
+    background:var(--dark2); border:1px solid var(--border); border-radius:12px;
+    overflow:hidden; margin-bottom:20px;
+  }
+  .card-header {
+    padding:16px 20px; border-bottom:1px solid var(--border);
+    display:flex; align-items:center; justify-content:space-between;
+  }
+  .card-title { font-family:'Syne',sans-serif; font-size:15px; font-weight:700; }
+  table { width:100%; border-collapse:collapse; }
+  th { padding:12px 16px; text-align:left; font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:1px; background:var(--dark3); }
+  td { padding:12px 16px; font-size:13.5px; border-top:1px solid var(--border); }
+  tr:hover td { background:rgba(255,255,255,0.02); }
+
+  .badge {
+    display:inline-flex; align-items:center; gap:5px;
+    padding:3px 10px; border-radius:20px; font-size:11.5px; font-weight:500;
+  }
+  .badge::before { content:''; width:6px; height:6px; border-radius:50%; background:currentColor; }
+  .badge-green { background:rgba(46,204,113,0.12); color:var(--green); }
+  .badge-yellow { background:rgba(241,196,15,0.12); color:var(--yellow); }
+  .badge-red { background:rgba(231,76,60,0.12); color:var(--red); }
+  .badge-blue { background:rgba(52,152,219,0.12); color:var(--blue); }
+  .badge-gray { background:rgba(138,144,160,0.15); color:var(--muted); }
+
+  /* FORMS */
+  .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:20px; }
+  .form-group { display:flex; flex-direction:column; gap:6px; }
+  .form-group.full { grid-column:1/-1; }
+  label { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.8px; }
+  input, select, textarea {
+    background:var(--dark3); border:1px solid var(--border); border-radius:8px;
+    padding:10px 14px; color:var(--text); font-family:'DM Sans',sans-serif; font-size:13.5px;
+    transition:border .2s; outline:none;
+  }
+  input:focus, select:focus, textarea:focus { border-color:var(--orange); }
+  select option { background:var(--dark3); }
+  textarea { resize:vertical; min-height:80px; }
+
+  /* KANBAN */
+  .kanban { display:grid; grid-template-columns:repeat(5,1fr); gap:14px; }
+  .kanban-col { background:var(--dark2); border:1px solid var(--border); border-radius:12px; overflow:hidden; }
+  .kanban-col-header {
+    padding:12px 14px; font-size:12px; font-weight:600; text-transform:uppercase;
+    letter-spacing:.8px; border-bottom:1px solid var(--border);
+    display:flex; align-items:center; justify-content:space-between;
+  }
+  .kanban-col-header .count {
+    background:var(--dark4); padding:2px 8px; border-radius:10px; font-size:11px; color:var(--muted);
+  }
+  .kanban-body { padding:10px; display:flex; flex-direction:column; gap:8px; min-height:200px; }
+  .kanban-card {
+    background:var(--dark3); border:1px solid var(--border); border-radius:8px;
+    padding:12px; cursor:pointer; transition:all .2s;
+  }
+  .kanban-card:hover { border-color:var(--orange); transform:translateY(-1px); }
+  .kanban-card-id { font-size:10px; color:var(--orange); font-weight:600; margin-bottom:4px; }
+  .kanban-card-title { font-size:13px; font-weight:500; margin-bottom:8px; }
+  .kanban-card-meta { display:flex; justify-content:space-between; align-items:center; }
+  .kanban-card-tech { font-size:11px; color:var(--muted); }
+
+  /* DER */
+  .der-container { background:var(--dark2); border:1px solid var(--border); border-radius:12px; padding:24px; }
+  .der-canvas { position:relative; min-height:600px; }
+  .er-table {
+    position:absolute;
+    background:var(--dark3); border:2px solid var(--border); border-radius:10px;
+    min-width:180px; font-size:12.5px;
+  }
+  .er-table-header {
+    background:var(--orange); color:#fff; padding:8px 14px;
+    font-family:'Syne',sans-serif; font-weight:700; font-size:13px;
+    border-radius:7px 7px 0 0; display:flex; align-items:center; gap:6px;
+  }
+  .er-table-body { padding:4px 0; }
+  .er-field {
+    padding:5px 14px; display:flex; align-items:center; gap:8px;
+    border-top:1px solid rgba(255,255,255,0.05);
+  }
+  .er-field:first-child { border-top:none; }
+  .er-key { font-size:10px; padding:1px 5px; border-radius:3px; font-weight:600; }
+  .er-pk { background:rgba(244,90,30,0.3); color:var(--orange); }
+  .er-fk { background:rgba(52,152,219,0.2); color:var(--blue); }
+  .er-field-name { flex:1; }
+  .er-field-type { color:var(--muted); font-size:11px; }
+
+  svg.er-lines { position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none; }
+
+  /* TIMELINE */
+  .timeline { position:relative; padding-left:30px; }
+  .timeline::before { content:''; position:absolute; left:8px; top:0; bottom:0; width:2px; background:var(--border); }
+  .timeline-item { position:relative; margin-bottom:20px; }
+  .timeline-dot {
+    position:absolute; left:-26px; top:4px;
+    width:14px; height:14px; border-radius:50%; border:2px solid var(--dark2);
+  }
+  .timeline-content { background:var(--dark3); border:1px solid var(--border); border-radius:8px; padding:12px 16px; }
+  .timeline-date { font-size:11px; color:var(--muted); margin-bottom:4px; }
+  .timeline-text { font-size:13px; }
+
+  /* FLUXOGRAM */
+  .flow-container { display:flex; align-items:center; gap:0; flex-wrap:nowrap; overflow-x:auto; padding:20px 0; }
+  .flow-step {
+    flex-shrink:0; background:var(--dark3); border:1px solid var(--border); border-radius:10px;
+    padding:14px 18px; text-align:center; min-width:130px;
+    transition:all .3s;
+  }
+  .flow-step:hover { border-color:var(--orange); }
+  .flow-step.active-flow { border-color:var(--orange); background:rgba(244,90,30,0.1); }
+  .flow-icon { font-size:22px; margin-bottom:6px; }
+  .flow-label { font-size:12px; font-weight:500; }
+  .flow-arrow {
+    flex-shrink:0; color:var(--muted); font-size:18px; padding:0 4px;
+  }
+
+  /* MODAL */
+  .modal-overlay {
+    display:none; position:fixed; inset:0;
+    background:rgba(0,0,0,0.7); z-index:100;
+    align-items:center; justify-content:center;
+  }
+  .modal-overlay.open { display:flex; }
+  .modal {
+    background:var(--dark2); border:1px solid var(--border); border-radius:16px;
+    padding:28px; width:520px; max-width:95vw; max-height:90vh; overflow-y:auto;
+    animation:fadeIn .2s ease;
+  }
+  .modal-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:20px; }
+  .modal-title { font-family:'Syne',sans-serif; font-size:18px; font-weight:700; }
+  .modal-close { background:none; border:none; color:var(--muted); font-size:22px; cursor:pointer; }
+  .modal-close:hover { color:var(--text); }
+
+  /* TOAST */
+  .toast {
+    position:fixed; bottom:24px; right:24px; z-index:200;
+    background:var(--dark3); border:1px solid var(--green); border-radius:10px;
+    padding:12px 20px; font-size:13.5px; color:var(--green);
+    display:flex; align-items:center; gap:10px;
+    transform:translateY(80px); opacity:0; transition:all .3s;
+  }
+  .toast.show { transform:translateY(0); opacity:1; }
+
+  /* SEARCH */
+  .search-bar {
+    background:var(--dark3); border:1px solid var(--border); border-radius:8px;
+    padding:8px 14px; color:var(--text); font-family:'DM Sans',sans-serif; font-size:13.5px;
+    outline:none; width:220px; transition:border .2s;
+  }
+  .search-bar:focus { border-color:var(--orange); }
+
+  /* PROGRESS */
+  .progress-bar { background:var(--dark4); border-radius:4px; height:6px; overflow:hidden; }
+  .progress-fill { height:100%; border-radius:4px; transition:width .5s; }
+
+  .section-intro { margin-bottom:24px; color:var(--muted); font-size:14px; line-height:1.6; max-width:700px; }
+  .two-col { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+  .tag {
+    display:inline-block; padding:2px 8px; border-radius:4px;
+    font-size:11px; background:rgba(244,90,30,0.15); color:var(--orange);
+    font-weight:500; margin-right:4px;
+  }
+
+  /* RESPONSIVE */
+  @media(max-width:900px){
+    .kpi-grid{grid-template-columns:1fr 1fr;}
+    .kanban{grid-template-columns:1fr 1fr;}
+    .form-grid{grid-template-columns:1fr;}
+    .sidebar{width:56px;}
+    .nav-item span, .sidebar-logo span, .sidebar-section, .user-info{display:none;}
+    .sidebar-logo{font-size:14px; padding:20px 14px;}
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">Constru<span>Tech</span></div>
+    <div class="sidebar-section">Principal</div>
+    <div class="nav-item active" onclick="go('dashboard')"><span class="icon">📊</span><span>Dashboard</span></div>
+    <div class="nav-item" onclick="go('clientes')"><span class="icon">👤</span><span>Clientes</span></div>
+    <div class="nav-item" onclick="go('pedidos')"><span class="icon">📦</span><span>Pedidos</span></div>
+    <div class="nav-item" onclick="go('acompanhamento')"><span class="icon">🔄</span><span>Acompanhamento</span></div>
+    <div class="sidebar-section">Operação</div>
+    <div class="nav-item" onclick="go('equipe')"><span class="icon">🧑‍🔧</span><span>Equipe Técnica</span></div>
+    <div class="nav-item" onclick="go('historico')"><span class="icon">📋</span><span>Histórico</span></div>
+    <div class="sidebar-user">
+      <div class="user-avatar">A</div>
+      <div class="user-info"><strong>Admin</strong><span>Gerente</span></div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-title" id="topbar-title">Dashboard <span>/ ConstruTech</span></div>
+      <div class="topbar-actions">
+        <input class="search-bar" type="text" placeholder="🔍  Buscar…">
+        <button class="btn btn-primary" onclick="openModal('novo-pedido')">+ Novo Pedido</button>
+      </div>
+    </header>
+
+    <div class="content">
+
+      <!-- ══ DASHBOARD ══ -->
+      <section class="screen active" id="screen-dashboard">
+        <p class="section-intro">Visão geral do dia — pedidos em andamento, estoque crítico e equipe disponível.</p>
+        <div class="kpi-grid">
+          <div class="kpi-card" style="--accent:var(--orange)">
+            <div class="kpi-label">Pedidos Hoje</div>
+            <div class="kpi-value">18</div>
+            <div class="kpi-delta">↑ 4 vs ontem</div>
+          </div>
+          <div class="kpi-card" style="--accent:var(--green)">
+            <div class="kpi-label">Entregues</div>
+            <div class="kpi-value">11</div>
+            <div class="kpi-delta">61% do total</div>
+          </div>
+          <div class="kpi-card" style="--accent:var(--yellow)">
+            <div class="kpi-label">Em Rota</div>
+            <div class="kpi-value">4</div>
+            <div class="kpi-delta">2 motoristas ativos</div>
+          </div>
+          <div class="kpi-card" style="--accent:var(--red)">
+            <div class="kpi-label">Estoque Crítico</div>
+            <div class="kpi-value">3</div>
+            <div class="kpi-delta">↑ Requer atenção</div>
+          </div>
+        </div>
+        <div class="two-col">
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Pedidos Recentes</span>
+              <button class="btn btn-ghost" onclick="go('pedidos')">Ver todos</button>
+            </div>
+            <table>
+              <thead><tr><th>ID</th><th>Cliente</th><th>Valor</th><th>Status</th></tr></thead>
+              <tbody>
+                <tr><td>#0041</td><td>Construtora Ávila</td><td>R$ 3.200</td><td><span class="badge badge-green">Entregue</span></td></tr>
+                <tr><td>#0042</td><td>Paulo Menezes</td><td>R$ 850</td><td><span class="badge badge-yellow">Em Rota</span></td></tr>
+                <tr><td>#0043</td><td>Reforma JK</td><td>R$ 5.100</td><td><span class="badge badge-blue">Separação</span></td></tr>
+                <tr><td>#0044</td><td>Maria Andrade</td><td>R$ 320</td><td><span class="badge badge-gray">Pendente</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="card">
+            <div class="card-header"><span class="card-title">Alertas de Estoque</span></div>
+            <table>
+              <thead><tr><th>Produto</th><th>Atual</th><th>Crítico</th><th>Status</th></tr></thead>
+              <tbody>
+                <tr><td>Cimento CP-II 50kg</td><td>12 sc</td><td>20 sc</td><td><span class="badge badge-red">Crítico</span></td></tr>
+                <tr><td>Areia média m³</td><td>8 m³</td><td>15 m³</td><td><span class="badge badge-red">Crítico</span></td></tr>
+                <tr><td>Tijolo 6 furos (cx)</td><td>22 cx</td><td>10 cx</td><td><span class="badge badge-green">OK</span></td></tr>
+                <tr><td>Cal hidratada</td><td>5 sc</td><td>8 sc</td><td><span class="badge badge-yellow">Atenção</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ══ CLIENTES ══ -->
+      <section class="screen" id="screen-clientes">
+        <p class="section-intro">Cadastro de clientes — pessoa física ou jurídica. O sistema valida o CPF/CNPJ e mantém o histórico de compras vinculado.</p>
+        <div style="display:flex;gap:12px;margin-bottom:20px;">
+          <button class="btn btn-primary" onclick="openModal('novo-cliente')">+ Cadastrar Cliente</button>
+          <button class="btn btn-ghost">⬇ Exportar</button>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Clientes Cadastrados</span><span style="font-size:12px;color:var(--muted)">42 registros</span></div>
+          <table>
+            <thead><tr><th>ID</th><th>Nome / Razão Social</th><th>CPF / CNPJ</th><th>Telefone</th><th>Tipo</th><th>Pedidos</th><th>Ações</th></tr></thead>
+            <tbody>
+              <tr><td>#C001</td><td>Construtora Ávila Ltda</td><td>12.345.678/0001-99</td><td>(47) 99201-4455</td><td><span class="badge badge-blue">PJ</span></td><td>14</td><td><button class="btn btn-ghost" style="padding:4px 10px;font-size:12px" onclick="go('historico')">Ver histórico</button></td></tr>
+              <tr><td>#C002</td><td>Paulo Roberto Menezes</td><td>987.654.321-00</td><td>(47) 98811-2233</td><td><span class="badge badge-gray">PF</span></td><td>3</td><td><button class="btn btn-ghost" style="padding:4px 10px;font-size:12px" onclick="go('historico')">Ver histórico</button></td></tr>
+              <tr><td>#C003</td><td>Reforma JK ME</td><td>98.765.432/0001-11</td><td>(47) 99300-5566</td><td><span class="badge badge-blue">PJ</span></td><td>8</td><td><button class="btn btn-ghost" style="padding:4px 10px;font-size:12px" onclick="go('historico')">Ver histórico</button></td></tr>
+              <tr><td>#C004</td><td>Maria das Graças Andrade</td><td>123.456.789-00</td><td>(47) 98700-7788</td><td><span class="badge badge-gray">PF</span></td><td>1</td><td><button class="btn btn-ghost" style="padding:4px 10px;font-size:12px" onclick="go('historico')">Ver histórico</button></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ══ PEDIDOS ══ -->
+      <section class="screen" id="screen-pedidos">
+        <p class="section-intro">Registro de novos pedidos de serviço. O sistema valida estoque em tempo real e classifica automaticamente a carga como Leve ou Pesada.</p>
+        <div style="display:flex;gap:12px;margin-bottom:20px;">
+          <button class="btn btn-primary" onclick="openModal('novo-pedido')">+ Novo Pedido</button>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Todos os Pedidos</span></div>
+          <table>
+            <thead><tr><th>Nº Pedido</th><th>Cliente</th><th>Data</th><th>Carga</th><th>Valor</th><th>Técnico</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td><strong>#0041</strong></td><td>Construtora Ávila</td><td>12/03/2026</td><td><span class="tag">Pesada</span></td><td>R$ 3.200</td><td>João Motorista</td><td><span class="badge badge-green">Entregue</span></td></tr>
+              <tr><td><strong>#0042</strong></td><td>Paulo Menezes</td><td>12/03/2026</td><td><span class="tag">Leve</span></td><td>R$ 850</td><td>Carlos Silva</td><td><span class="badge badge-yellow">Em Rota</span></td></tr>
+              <tr><td><strong>#0043</strong></td><td>Reforma JK</td><td>12/03/2026</td><td><span class="tag">Pesada</span></td><td>R$ 5.100</td><td>—</td><td><span class="badge badge-blue">Separação</span></td></tr>
+              <tr><td><strong>#0044</strong></td><td>Maria Andrade</td><td>12/03/2026</td><td><span class="tag">Leve</span></td><td>R$ 320</td><td>—</td><td><span class="badge badge-gray">Pendente</span></td></tr>
+              <tr><td><strong>#0040</strong></td><td>Construtora Ávila</td><td>11/03/2026</td><td><span class="tag">Pesada</span></td><td>R$ 7.800</td><td>João Motorista</td><td><span class="badge badge-green">Entregue</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ══ ACOMPANHAMENTO (KANBAN) ══ -->
+      <section class="screen" id="screen-acompanhamento">
+        <p class="section-intro">Acompanhe o status de cada pedido em tempo real. Arraste os cartões entre colunas para atualizar o andamento.</p>
+        <div class="kanban">
+          <div class="kanban-col">
+            <div class="kanban-col-header" style="color:var(--muted)">Pendente <span class="count">2</span></div>
+            <div class="kanban-body">
+              <div class="kanban-card" onclick="openModal('detalhe-pedido')">
+                <div class="kanban-card-id">#0044</div>
+                <div class="kanban-card-title">Maria Andrade<br><small style="color:var(--muted);font-size:11px">R$ 320 · Leve</small></div>
+                <div class="kanban-card-meta"><span class="badge badge-gray">Pendente</span></div>
+              </div>
+              <div class="kanban-card" onclick="openModal('detalhe-pedido')">
+                <div class="kanban-card-id">#0045</div>
+                <div class="kanban-card-title">Obra Central Park<br><small style="color:var(--muted);font-size:11px">R$ 1.200 · Pesada</small></div>
+                <div class="kanban-card-meta"><span class="badge badge-gray">Pendente</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="kanban-col">
+            <div class="kanban-col-header" style="color:var(--blue)">Aguard. Separação <span class="count">1</span></div>
+            <div class="kanban-body">
+              <div class="kanban-card" onclick="openModal('detalhe-pedido')">
+                <div class="kanban-card-id">#0043</div>
+                <div class="kanban-card-title">Reforma JK<br><small style="color:var(--muted);font-size:11px">R$ 5.100 · Pesada</small></div>
+                <div class="kanban-card-meta"><span class="badge badge-blue">Separação</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="kanban-col">
+            <div class="kanban-col-header" style="color:var(--orange)">Em Expedição <span class="count">1</span></div>
+            <div class="kanban-body">
+              <div class="kanban-card" onclick="openModal('detalhe-pedido')">
+                <div class="kanban-card-id">#0042</div>
+                <div class="kanban-card-title">Paulo Menezes<br><small style="color:var(--muted);font-size:11px">R$ 850 · Leve</small></div>
+                <div class="kanban-card-meta"><span class="badge badge-yellow">Em Rota</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="kanban-col">
+            <div class="kanban-col-header" style="color:var(--yellow)">Em Rota <span class="count">1</span></div>
+            <div class="kanban-body">
+              <div class="kanban-card">
+                <div class="kanban-card-id">#0040</div>
+                <div class="kanban-card-title">Construtora Ávila<br><small style="color:var(--muted);font-size:11px">R$ 7.800 · Pesada</small></div>
+                <div class="kanban-card-meta"><span class="badge badge-yellow">Em Rota</span><span class="kanban-card-tech">João M.</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="kanban-col">
+            <div class="kanban-col-header" style="color:var(--green)">Entregue <span class="count">11</span></div>
+            <div class="kanban-body">
+              <div class="kanban-card">
+                <div class="kanban-card-id">#0041</div>
+                <div class="kanban-card-title">Construtora Ávila<br><small style="color:var(--muted);font-size:11px">R$ 3.200 · Pesada</small></div>
+                <div class="kanban-card-meta"><span class="badge badge-green">Entregue</span><span class="kanban-card-tech">João M.</span></div>
+              </div>
+              <div class="kanban-card">
+                <div class="kanban-card-id">#0039</div>
+                <div class="kanban-card-title">Madeireira Sul<br><small style="color:var(--muted);font-size:11px">R$ 2.100</small></div>
+                <div class="kanban-card-meta"><span class="badge badge-green">Entregue</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ══ EQUIPE ══ -->
+      <section class="screen" id="screen-equipe">
+        <p class="section-intro">Cadastro e gestão dos técnicos, motoristas e ajudantes. Cada membro da equipe pode ser atribuído a pedidos específicos e seu histórico de atendimentos fica registrado.</p>
+        <div style="display:flex;gap:12px;margin-bottom:20px;">
+          <button class="btn btn-primary" onclick="openModal('novo-tecnico')">+ Cadastrar Técnico</button>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Equipe Técnica</span></div>
+          <table>
+            <thead><tr><th>ID</th><th>Nome</th><th>Função</th><th>Veículo</th><th>Pedidos Hoje</th><th>Disponível</th></tr></thead>
+            <tbody>
+              <tr><td>#T01</td><td>João Gonçalves</td><td>Motorista</td><td>Caminhão truck</td><td>3</td><td><span class="badge badge-red">Em rota</span></td></tr>
+              <tr><td>#T02</td><td>Carlos Silva</td><td>Motorista</td><td>Utilitário</td><td>2</td><td><span class="badge badge-yellow">Em rota</span></td></tr>
+              <tr><td>#T03</td><td>Roberto Lima</td><td>Ajudante</td><td>—</td><td>4</td><td><span class="badge badge-green">Disponível</span></td></tr>
+              <tr><td>#T04</td><td>Marcos Pereira</td><td>Ajudante</td><td>—</td><td>2</td><td><span class="badge badge-green">Disponível</span></td></tr>
+              <tr><td>#T05</td><td>Ana Costa</td><td>Atendente</td><td>—</td><td>—</td><td><span class="badge badge-green">Disponível</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card" style="margin-top:0">
+          <div class="card-header"><span class="card-title">Atribuir Técnico ao Pedido #0043</span></div>
+          <div style="padding:20px">
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Pedido</label>
+                <select><option>#0043 — Reforma JK (R$ 5.100)</option><option>#0044 — Maria Andrade</option></select>
+              </div>
+              <div class="form-group">
+                <label>Técnico Responsável</label>
+                <select><option>Roberto Lima (Disponível)</option><option>Marcos Pereira (Disponível)</option></select>
+              </div>
+            </div>
+            <button class="btn btn-primary" onclick="showToast('✅ Técnico atribuído com sucesso!')">Confirmar Atribuição</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ══ HISTÓRICO ══ -->
+      <section class="screen" id="screen-historico">
+        <p class="section-intro">Histórico completo de atendimentos por cliente ou por técnico. Todos os eventos são registrados automaticamente a cada mudança de status.</p>
+        <div class="two-col">
+          <div class="card">
+            <div class="card-header"><span class="card-title">Histórico — Construtora Ávila</span></div>
+            <div style="padding:20px">
+              <div class="timeline">
+                <div class="timeline-item">
+                  <div class="timeline-dot" style="background:var(--green)"></div>
+                  <div class="timeline-content">
+                    <div class="timeline-date">12/03/2026 14:32</div>
+                    <div class="timeline-text">Pedido <strong>#0041</strong> marcado como <strong>Entregue</strong>. Recebido por: Eng. Souza.</div>
+                  </div>
+                </div>
+                <div class="timeline-item">
+                  <div class="timeline-dot" style="background:var(--yellow)"></div>
+                  <div class="timeline-content">
+                    <div class="timeline-date">12/03/2026 09:15</div>
+                    <div class="timeline-text">Pedido <strong>#0041</strong> saiu para entrega. Motorista: <strong>João G.</strong></div>
+                  </div>
+                </div>
+                <div class="timeline-item">
+                  <div class="timeline-dot" style="background:var(--blue)"></div>
+                  <div class="timeline-content">
+                    <div class="timeline-date">12/03/2026 08:00</div>
+                    <div class="timeline-text">Pedido <strong>#0041</strong> confirmado. Separação iniciada. R$ 3.200.</div>
+                  </div>
+                </div>
+                <div class="timeline-item">
+                  <div class="timeline-dot" style="background:var(--green)"></div>
+                  <div class="timeline-content">
+                    <div class="timeline-date">11/03/2026 16:00</div>
+                    <div class="timeline-text">Pedido <strong>#0040</strong> entregue. Valor: R$ 7.800.</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><span class="card-title">Resumo do Cliente</span></div>
+            <div style="padding:20px;display:flex;flex-direction:column;gap:14px">
+              <div><label style="font-size:11px;color:var(--muted)">CLIENTE</label><div style="font-size:16px;font-weight:600;margin-top:4px">Construtora Ávila Ltda</div></div>
+              <div><label style="font-size:11px;color:var(--muted)">TOTAL DE PEDIDOS</label><div style="font-size:22px;font-family:'Syne',sans-serif;font-weight:800;color:var(--orange);margin-top:4px">14</div></div>
+              <div><label style="font-size:11px;color:var(--muted)">VALOR ACUMULADO</label><div style="font-size:18px;font-weight:600;margin-top:4px">R$ 58.400</div></div>
+              <div>
+                <label style="font-size:11px;color:var(--muted)">TAXA DE ENTREGA NO PRAZO</label>
+                <div style="margin-top:8px">
+                  <div class="progress-bar"><div class="progress-fill" style="width:92%;background:var(--green)"></div></div>
+                  <div style="font-size:12px;color:var(--muted);margin-top:4px">92% — Excelente</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div><!-- /content -->
+  </main>
+</div><!-- /shell -->
+
+<!-- MODAL: NOVO PEDIDO -->
+<div class="modal-overlay" id="modal-novo-pedido">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">📦 Registrar Novo Pedido</div>
+      <button class="modal-close" onclick="closeModal('novo-pedido')">✕</button>
+    </div>
+    <div class="form-grid">
+      <div class="form-group full">
+        <label>Cliente</label>
+        <select><option>Construtora Ávila Ltda</option><option>Paulo Menezes</option><option>+ Cadastrar novo cliente</option></select>
+      </div>
+      <div class="form-group full">
+        <label>Endereço de Entrega</label>
+        <input type="text" placeholder="Rua, número, bairro…">
+      </div>
+      <div class="form-group">
+        <label>Produto</label>
+        <select><option>Cimento CP-II 50kg</option><option>Areia média m³</option><option>Tijolo 6 furos</option></select>
+      </div>
+      <div class="form-group">
+        <label>Quantidade</label>
+        <input type="number" value="10" min="1">
+      </div>
+      <div class="form-group">
+        <label>Tipo de Carga</label>
+        <select><option>Automático (sistema classifica)</option><option>Leve</option><option>Pesada</option></select>
+      </div>
+      <div class="form-group">
+        <label>Urgência</label>
+        <select><option>Normal</option><option>Urgente</option><option>Programada</option></select>
+      </div>
+      <div class="form-group full">
+        <label>Observações</label>
+        <textarea placeholder="Instruções especiais de entrega…"></textarea>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:flex-end">
+      <button class="btn btn-ghost" onclick="closeModal('novo-pedido')">Cancelar</button>
+      <button class="btn btn-primary" onclick="closeModal('novo-pedido');showToast('✅ Pedido #0046 registrado com sucesso!')">Confirmar Pedido</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: NOVO CLIENTE -->
+<div class="modal-overlay" id="modal-novo-cliente">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">👤 Cadastrar Cliente</div>
+      <button class="modal-close" onclick="closeModal('novo-cliente')">✕</button>
+    </div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Tipo</label>
+        <select><option>Pessoa Física</option><option>Pessoa Jurídica</option></select>
+      </div>
+      <div class="form-group">
+        <label>CPF / CNPJ</label>
+        <input type="text" placeholder="000.000.000-00">
+      </div>
+      <div class="form-group full">
+        <label>Nome / Razão Social</label>
+        <input type="text" placeholder="Nome completo ou razão social">
+      </div>
+      <div class="form-group">
+        <label>Telefone</label>
+        <input type="text" placeholder="(47) 99999-0000">
+      </div>
+      <div class="form-group">
+        <label>E-mail</label>
+        <input type="email" placeholder="contato@empresa.com">
+      </div>
+      <div class="form-group full">
+        <label>Endereço Padrão</label>
+        <input type="text" placeholder="Rua, número, bairro, cidade">
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:flex-end">
+      <button class="btn btn-ghost" onclick="closeModal('novo-cliente')">Cancelar</button>
+      <button class="btn btn-primary" onclick="closeModal('novo-cliente');showToast('✅ Cliente cadastrado com sucesso!')">Salvar Cliente</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: NOVO TECNICO -->
+<div class="modal-overlay" id="modal-novo-tecnico">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">🧑‍🔧 Cadastrar Técnico</div>
+      <button class="modal-close" onclick="closeModal('novo-tecnico')">✕</button>
+    </div>
+    <div class="form-grid">
+      <div class="form-group full">
+        <label>Nome Completo</label>
+        <input type="text" placeholder="Nome do técnico">
+      </div>
+      <div class="form-group">
+        <label>Função</label>
+        <select><option>Motorista</option><option>Ajudante de Carga</option><option>Atendente</option></select>
+      </div>
+      <div class="form-group">
+        <label>Tipo de Veículo</label>
+        <select><option>Nenhum</option><option>Utilitário</option><option>Caminhão Truck</option><option>Caminhão Toco</option></select>
+      </div>
+      <div class="form-group">
+        <label>Telefone</label>
+        <input type="text" placeholder="(47) 99999-0000">
+      </div>
+      <div class="form-group">
+        <label>CNH</label>
+        <input type="text" placeholder="Nº da habilitação">
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:flex-end">
+      <button class="btn btn-ghost" onclick="closeModal('novo-tecnico')">Cancelar</button>
+      <button class="btn btn-primary" onclick="closeModal('novo-tecnico');showToast('✅ Técnico cadastrado com sucesso!')">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: DETALHE PEDIDO -->
+<div class="modal-overlay" id="modal-detalhe-pedido">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">📋 Detalhes — Pedido #0043</div>
+      <button class="modal-close" onclick="closeModal('detalhe-pedido')">✕</button>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="form-grid" style="margin:0">
+        <div><label style="font-size:11px;color:var(--muted)">CLIENTE</label><div style="margin-top:4px;font-weight:600">Reforma JK ME</div></div>
+        <div><label style="font-size:11px;color:var(--muted)">STATUS ATUAL</label><div style="margin-top:6px"><span class="badge badge-blue">Aguard. Separação</span></div></div>
+        <div><label style="font-size:11px;color:var(--muted)">DATA DO PEDIDO</label><div style="margin-top:4px">12/03/2026 07:44</div></div>
+        <div><label style="font-size:11px;color:var(--muted)">VALOR TOTAL</label><div style="margin-top:4px;font-weight:600;color:var(--orange)">R$ 5.100,00</div></div>
+      </div>
+      <table style="font-size:13px">
+        <thead><tr><th>Produto</th><th>Qtd</th><th>Unit.</th></tr></thead>
+        <tbody>
+          <tr><td>Cimento CP-II 50kg</td><td>30 sc</td><td>R$ 48,00</td></tr>
+          <tr><td>Areia média m³</td><td>5 m³</td><td>R$ 180,00</td></tr>
+          <tr><td>Cal hidratada 20kg</td><td>15 sc</td><td>R$ 22,00</td></tr>
+        </tbody>
+      </table>
+      <div>
+        <label style="font-size:11px;color:var(--muted)">AVANÇAR STATUS</label>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button class="btn btn-primary" onclick="closeModal('detalhe-pedido');showToast('✅ Status atualizado para: Em Expedição')">➡ Iniciar Separação</button>
+          <button class="btn btn-ghost" onclick="closeModal('detalhe-pedido')">Fechar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">✅ Operação realizada com sucesso!</div>
+
+<script>
+const titles = {
+  dashboard: 'Dashboard',
+  clientes: 'Clientes',
+  pedidos: 'Pedidos de Serviço',
+  acompanhamento: 'Acompanhamento de Status',
+  equipe: 'Equipe Técnica',
+  historico: 'Histórico de Atendimentos',
+  der: 'Modelo de Dados (DER)',
+  fluxo: 'Fluxo do Sistema',
+};
+function go(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('screen-'+id).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => {
+    if(n.getAttribute('onclick') && n.getAttribute('onclick').includes("'"+id+"'")) n.classList.add('active');
+  });
+  const t = titles[id] || id;
+  document.getElementById('topbar-title').innerHTML = t + ' <span>/ ConstruTech</span>';
+}
+function openModal(id) {
+  document.getElementById('modal-'+id).classList.add('open');
+}
+function closeModal(id) {
+  document.getElementById('modal-'+id).classList.remove('open');
+}
+document.querySelectorAll('.modal-overlay').forEach(o => {
+  o.addEventListener('click', e => { if(e.target === o) o.classList.remove('open'); });
+});
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+const flowData = [
+  { title:'Etapa 1 — Venda & Cadastro de Pedido', icon:'🛒', desc:'O atendente acessa o módulo de <strong>Registro de Pedido</strong>. Seleciona o cliente (ou cadastra um novo), adiciona os produtos desejados e confirma. O sistema valida instantaneamente se todos os itens estão disponíveis em estoque antes de prosseguir.', tags:['Tela: Novo Pedido','Tela: Clientes'] },
+  { title:'Etapa 2 — Validação de Estoque', icon:'✅', desc:'O sistema verifica em tempo real a disponibilidade de cada item no <strong>banco de dados PRODUTOS</strong>. Caso algum item esteja abaixo do mínimo, o pedido é bloqueado e o comprador é notificado automaticamente para reposição de estoque.', tags:['Tabela: PRODUTOS','Regra: estoque_atual ≥ qtd_pedida'] },
+  { title:'Etapa 3 — Classificação de Carga', icon:'🏷️', desc:'Com base no <strong>peso total dos itens</strong> e na categoria dos produtos, o sistema classifica automaticamente o pedido como <em>Leve</em> (utilitário) ou <em>Pesada</em> (caminhão). Isso otimiza a alocação dos veículos disponíveis.', tags:['Campo: tipo_carga','Lógica: peso_total > 500kg → Pesada'] },
+  { title:'Etapa 4 — Separação no Pátio', icon:'📦', desc:'O pedido entra na fila de <strong>Aguardando Separação</strong> no painel Kanban. O técnico de pátio visualiza os itens a separar, confirma no sistema (pelo smartphone) e arrasta o cartão para a próxima etapa.', tags:['Tela: Acompanhamento (Kanban)','Mobile First'] },
+  { title:'Etapa 5 — Atribuição de Técnico/Motorista', icon:'🧑‍🔧', desc:'O gerente acessa a tela de <strong>Equipe Técnica</strong>, visualiza quem está disponível e atribui o motorista adequado ao tipo de carga. O sistema registra a atribuição na tabela LOGISTICA.', tags:['Tela: Equipe Técnica','Tabela: LOGISTICA'] },
+  { title:'Etapa 6 — Em Rota', icon:'🚚', desc:'O motorista confirma a saída pelo smartphone. O status avança para <strong>Em Rota</strong> e o horário de saída é gravado automaticamente. O Kanban reflete a mudança em tempo real para todos os usuários do sistema.', tags:['Campo: dt_saida','Status: Em Rota'] },
+  { title:'Etapa 7 — Entregue & Confirmado', icon:'🏠', desc:'Após a entrega, o motorista confirma no sistema. O status muda para <strong>Entregue</strong>, o horário é registrado e o evento é adicionado ao <strong>Histórico do cliente</strong>. O ciclo do pedido está concluído.', tags:['Campo: dt_entrega','Tela: Histórico'] },
+];
+function setFlow(i) {
+  document.querySelectorAll('.flow-step').forEach((s,idx) => s.classList.toggle('active-flow', idx===i));
+  const d = flowData[i];
+  document.getElementById('flow-title').textContent = d.title;
+  document.getElementById('flow-icon').textContent = d.icon;
+  document.getElementById('flow-desc').innerHTML = d.desc;
+  document.getElementById('flow-tags').innerHTML = d.tags.map(t=>`<span class="tag">${t}</span>`).join('');
+}
+</script>
+</body>
+</html>
